@@ -1,0 +1,67 @@
+# React app served by nginx. nginx also forwards /api/ and /admin/ to the backend Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: result-app
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: result-app
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        app.kubernetes.io/part-of: result-app
+    spec:
+      containers:
+        - name: frontend
+          image: joyantasarkerjoy/result-frontend:v1.0.0
+          envFrom:
+            - configMapRef:
+                name: frontend-config
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+# NodePort Service: opens port 30080 on the node so a browser can reach the app.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: result-app
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: result-app
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080

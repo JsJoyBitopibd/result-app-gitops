@@ -1,0 +1,35 @@
+# Non-secret settings only.
+# Passwords and the Django secret key live in the Secret "result-app-secrets",
+# which is created by hand from a git-ignored file (see secret.example.env).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: result-app
+  labels:
+    app.kubernetes.io/part-of: result-app
+data:
+  DJANGO_DEBUG: "false"
+  DJANGO_ALLOWED_HOSTS: "*"
+  DJANGO_CSRF_TRUSTED_ORIGINS: "http://13.55.237.11:30080"
+  DJANGO_SUPERUSER_USERNAME: "teacher"
+  DJANGO_SUPERUSER_EMAIL: "teacher@example.com"
+  POSTGRES_DB: "results"
+  # Service DNS names: <service>.<namespace>.svc.cluster.local
+  POSTGRES_HOST: "postgres.result-app.svc.cluster.local"
+  POSTGRES_PORT: "5432"
+  REDIS_URL: "redis://redis.result-app.svc.cluster.local:6379/0"
+  RESULT_CACHE_TTL: "300"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: result-app
+  labels:
+    app.kubernetes.io/part-of: result-app
+data:
+  # nginx forwards /api/ and /admin/ to this host:port (no "http://": nginx adds it).
+  BACKEND_URL: "backend.result-app.svc.cluster.local:8000"
+  # ClusterIP of the cluster DNS service (kube-dns), used by nginx to resolve BACKEND_URL.
+  NGINX_RESOLVER: "10.96.0.10"

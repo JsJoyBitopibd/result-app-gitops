@@ -1,0 +1,5 @@
+# Never commit real secrets.
+*.env
+# ...but the template with placeholder values is allowed.
+!*.example.env
+secrets/

@@ -1,0 +1,88 @@
+# Django backend (REST API). A Deployment, because it keeps no data of its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: result-app
+  labels:
+    app: backend
+    app.kubernetes.io/part-of: result-app
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+        app.kubernetes.io/part-of: result-app
+    spec:
+      # Runs once, before the backend starts: applies database migrations
+      # and creates the teacher account (entrypoint.sh with RUN_MIGRATIONS=true).
+      initContainers:
+        - name: migrate
+          image: joyantasarkerjoy/result-backend:v1.0.0
+          args: ["echo", "Migrations applied and teacher account ready"]
+          env:
+            - name: RUN_MIGRATIONS
+              value: "true"
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: result-app-secrets
+      containers:
+        - name: backend
+          image: joyantasarkerjoy/result-backend:v1.0.0
+          env:
+            - name: RUN_MIGRATIONS
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: result-app-secrets
+          ports:
+            - name: http
+              containerPort: 8000
+          # Ready only when Django can reach both PostgreSQL and Redis.
+          readinessProbe:
+            httpGet:
+              path: /api/health/
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # Restart the container only if gunicorn stops listening.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+---
+# Internal Service: gives the backend a stable name (backend.result-app.svc.cluster.local).
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: result-app
+  labels:
+    app: backend
+    app.kubernetes.io/part-of: result-app
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

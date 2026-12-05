@@ -1,0 +1,16 @@
+# Kustomize: the list of files Argo CD deploys, plus the image tags.
+# The CI pipeline updates "newTag" below after every successful build.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - redis.yaml
+  - backend.yaml
+  - frontend.yaml
+images:
+  - name: joyantasarkerjoy/result-backend
+    newTag: v1.0.0
+  - name: joyantasarkerjoy/result-frontend
+    newTag: v1.0.0

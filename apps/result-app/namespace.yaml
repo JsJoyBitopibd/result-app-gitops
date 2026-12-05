@@ -1,0 +1,7 @@
+# The "room" for every part of the Result Publishing App.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: result-app
+  labels:
+    app.kubernetes.io/part-of: result-app
