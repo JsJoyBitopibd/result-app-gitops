@@ -1,0 +1,36 @@
+# Argo CD Application: "keep the cluster equal to apps/result-app in this Git repo".
+# Applied once by hand (kubectl apply -f argocd/result-app.yaml). After that,
+# every change in Git is deployed by Argo CD automatically. CI never runs kubectl.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: result-app
+  namespace: argocd
+spec:
+  project: default
+
+  # WHERE the desired state lives (the GitOps repo)
+  source:
+    repoURL: https://github.com/JsJoyBitopibd/result-app-gitops.git
+    targetRevision: main
+    path: apps/result-app
+
+  # WHERE to deploy it (this same cluster, namespace result-app)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: result-app
+
+  syncPolicy:
+    automated:
+      prune: true      # delete resources that were removed from Git
+      selfHeal: true   # undo manual changes made directly in the cluster
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+
+  revisionHistoryLimit: 10
