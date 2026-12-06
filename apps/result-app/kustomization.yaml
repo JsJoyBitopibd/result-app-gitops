@@ -11,6 +11,6 @@ resources:
 - frontend.yaml
 images:
 - name: joyantasarkerjoy/result-backend
-  newTag: 9788ff1
+  newTag: d548cca
 - name: joyantasarkerjoy/result-frontend
-  newTag: 9788ff1
+  newTag: d548cca
